@@ -1,0 +1,104 @@
+<!DOCTYPE HTML>
+<html xmlns:th="https://www.thymeleaf.org">
+<head>
+    <title>CrackHash</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+
+    <style>
+        .form-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 6px 0;
+        }
+
+        .block {
+            margin-bottom: 20px;
+        }
+
+        .result {
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="block">
+    <h3>Get hash</h3>
+
+    <form th:action="@{/api/hash/getHash}" th:object="${origin}" method="get">
+
+        <div class="form-row">
+            <label>String:</label>
+            <input type="text" th:field="*{val}"/>
+        </div>
+
+        <button type="submit">Submit</button>
+    </form>
+
+    <div th:if="${hash}" class="result">
+        MD5 hash: <span th:text="${hash}"></span>
+    </div>
+</div>
+
+
+<div class="block">
+    <h3>Send crack request</h3>
+
+    <form th:action="@{/api/hash/crack}" th:object="${request}" method="post">
+
+        <div class="form-row">
+            <label>Hash:</label>
+            <input type="text" th:field="*{hash}" />
+        </div>
+
+        <div class="form-row">
+            <label>Max Length:</label>
+            <input type="text" th:field="*{maxLength}" />
+        </div>
+
+        <button type="submit">Submit</button>
+    </form>
+
+    <div th:if="${requestIdRes}" class="result">
+        RequestId: <span th:text="${requestIdRes}"></span>
+    </div>
+
+    <p th:if="${flag_fail_request}">Request creation error</p>
+</div>
+
+
+<div class="block">
+    <h3>Check crack status</h3>
+
+    <form th:action="@{/api/hash/status}" th:object="${requestId}" method="get">
+
+        <div class="form-row">
+            <label>RequestId:</label>
+            <input type="text" th:field="*{val}" />
+        </div>
+
+        <button type="submit">Submit</button>
+    </form>
+
+    <p th:if="${flag_fail_status}">Response not found</p>
+
+    <div th:if="${response}" class="result">
+        Status: <span th:text="${response.status}"></span><br/>
+        Percent: <span th:text="${response.percent}"></span><br/>
+
+        <div th:if="${response.leftsTime > 0}">
+            Lefts time: <span th:text="${response_time}"></span>
+        </div>
+
+        <div th:if="${response.data}">
+            Result:
+            <div th:each="string : ${response.data}">
+                <span th:text="${string}"></span>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

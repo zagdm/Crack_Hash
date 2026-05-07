@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  crackhash-manager:
+    build:
+      context: .
+      dockerfile: manager/Dockerfile
+    image: crackhash-manager:latest
+    environment:
+      CRACKHASH_WORKER_URLS: http://crackhash-worker-1:8081,http://crackhash-worker-2:8081,http://crackhash-worker-3:8081
+      CRACKHASH_REQUEST_TIMEOUT_SECONDS: "30"
+      CRACKHASH_HEALTH_CHECK_CONNECT_TIMEOUT_MS: 2000
+      CRACKHASH_HEALTH_CHECK_READ_TIMEOUT_MS: 2000
+      CRACKHASH_WORKER_CONNECT_TIMEOUT_MS: 2000
+      CRACKHASH_WORKER_READ_TIMEOUT_MS: 2000
+    ports:
+      - "8080:8080"
+
+  crackhash-worker-1:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    image: crackhash-worker:latest
+    environment:
+      CRACKHASH_MANAGER_URL: http://crackhash-manager:8080
+      SERVER_PORT: "8081"
+      CRACKHASH_RESPONSE_CONNECT_TIMEOUT_MS: 3000
+      CRACKHASH_RESPONSE_READ_TIMEOUT_MS: 3000
+    depends_on:
+      - crackhash-manager
+
+  crackhash-worker-2:
+    build:
+      context: .
+      dockerfile: manager/Dockerfile
+    image: crackhash-worker:latest
+    environment:
+      CRACKHASH_MANAGER_URL: http://crackhash-manager:8080
+      SERVER_PORT: "8081"
+      CRACKHASH_RESPONSE_CONNECT_TIMEOUT_MS: 3000
+      CRACKHASH_RESPONSE_READ_TIMEOUT_MS: 3000
+    depends_on:
+      - crackhash-manager
+
+  crackhash-worker-3:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    image: crackhash-worker:latest
+    environment:
+      CRACKHASH_MANAGER_URL: http://crackhash-manager:8080
+      SERVER_PORT: "8081"
+      CRACKHASH_RESPONSE_CONNECT_TIMEOUT_MS: 3000
+      CRACKHASH_RESPONSE_READ_TIMEOUT_MS: 3000
+    depends_on:
+      - crackhash-manager
