@@ -21,7 +21,7 @@
    POST /api/hash/crack
 ```bash
 {
-"hash": "5d41402abc4b2a76b9719d911017c592",
+"hash": "674f3c2c1a8a6f90461e8a66fb5550ba",
 "maxLength": "maxLength"
 }
 ```
@@ -56,4 +56,4 @@ docker compose up --build
 
 
 ## Схема
-![Схема архитектуры](schema.drawio.png)
+![Схема архитектуры](shema.drawio.png)
