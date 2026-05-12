@@ -1,0 +1,163 @@
+services:
+  crackhash-manager:
+    build:
+      context: .
+      dockerfile: manager/Dockerfile
+    image: crackhash-manager:latest2
+    networks:
+      - app-network
+    environment:
+      CRACKHASH_WORKER_URLS: http://crackhash-worker-1:8081,http://crackhash-worker-2:8081,http://crackhash-worker-3:8081
+      CRACKHASH_REQUEST_TIMEOUT_SECONDS: "60"
+      CRACKHASH_HEALTH_CHECK_CONNECT_TIMEOUT_MS: 2000
+      CRACKHASH_HEALTH_CHECK_READ_TIMEOUT_MS: 2000
+      CRACKHASH_WORKER_CONNECT_TIMEOUT_MS: 2000
+      CRACKHASH_WORKER_READ_TIMEOUT_MS: 2000
+    ports:
+      - "8080:8080"
+    depends_on:
+      - crackhash-worker-1
+      - crackhash-worker-2
+      - crackhash-worker-3
+      - mongo1
+      - mongo2
+      - mongo3
+      - rabbitmq
+
+  crackhash-worker-1:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    image: crackhash-worker:latest2
+    networks:
+      - app-network
+    environment:
+      CRACKHASH_MANAGER_URL: http://crackhash-manager:8080
+      SERVER_PORT: "8081"
+      CRACKHASH_RESPONSE_CONNECT_TIMEOUT_MS: 3000
+      CRACKHASH_RESPONSE_READ_TIMEOUT_MS: 3000
+
+  crackhash-worker-2:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    image: crackhash-worker:latest2
+    networks:
+      - app-network
+    environment:
+      CRACKHASH_MANAGER_URL: http://crackhash-manager:8080
+      SERVER_PORT: "8081"
+      CRACKHASH_RESPONSE_CONNECT_TIMEOUT_MS: 3000
+      CRACKHASH_RESPONSE_READ_TIMEOUT_MS: 3000
+
+  crackhash-worker-3:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    image: crackhash-worker:latest2
+    networks:
+      - app-network
+    environment:
+      CRACKHASH_MANAGER_URL: http://crackhash-manager:8080
+      SERVER_PORT: "8081"
+      CRACKHASH_RESPONSE_CONNECT_TIMEOUT_MS: 3000
+      CRACKHASH_RESPONSE_READ_TIMEOUT_MS: 3000
+
+  mongo1:
+    hostname: mongo1
+    image: mongo
+    networks:
+      - app-network
+    volumes:
+      - mongo1_data:/data/db
+    expose:
+      - 27017
+    ports:
+      - 30001:27017
+    restart: always
+    command: mongod --replSet my-mongo-set
+
+  mongo2:
+    hostname: mongo2
+    image: mongo
+    networks:
+      - app-network
+    volumes:
+      - mongo2_data:/data/db
+    expose:
+      - 27017
+    ports:
+      - 30002:27017
+    restart: always
+    command: mongod --replSet my-mongo-set
+
+  mongo3:
+    hostname: mongo3
+    image: mongo
+    networks:
+      - app-network
+    volumes:
+      - mongo3_data:/data/db
+    expose:
+      - 27017
+    ports:
+      - 30003:27017
+    restart: always
+    command: mongod --replSet my-mongo-set
+
+
+  mongoinit:
+    image: mongo
+    restart: "no"
+    networks:
+      - app-network
+    depends_on:
+      - mongo1
+      - mongo2
+      - mongo3
+    command: >
+      mongosh --host mongo1:27017 --eval '
+      try {
+         rs.status();
+         print("Replica set already initialized");
+       } catch (e) {
+         print("Initializing replica set");
+         rs.initiate({
+           _id: "my-mongo-set",
+           members: [
+             { _id: 0, host: "mongo1:27017" },
+             { _id: 1, host: "mongo2:27017" },
+             { _id: 2, host: "mongo3:27017" }
+           ]
+         });
+       }
+       '
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    networks:
+      - app-network
+    environment:
+      RABBITMQ_DEFAULT_USER: user
+      RABBITMQ_DEFAULT_PASS: password
+    ports:
+      - "15673:15672"
+      - "5673:5672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: [ "CMD", "rabbitmqctl", "status" ]
+      interval: 10s
+      retries: 5
+      start_period: 30s
+      timeout: 5s
+
+volumes:
+  mongo1_data:
+  mongo2_data:
+  mongo3_data:
+  rabbitmq_data:
+
+networks:
+  app-network:
+    driver: bridge

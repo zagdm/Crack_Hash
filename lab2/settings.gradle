@@ -1,0 +1,5 @@
+rootProject.name = 'CrackHash'
+
+include 'manager'
+include 'internalApi'
+include 'worker'
